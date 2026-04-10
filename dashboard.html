@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#090f0b;--surface:#0f1e13;--surface2:#162a1b;--border:#1e3d26;
+  --text:#f0ede4;--muted:#7a9e82;--green:#006747;--gold:#F4C430;
+  --red:#c0392b;--accent:#006747;--up:#22c55e;--dn:#ef4444;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── Ticker ── */
+.ticker-wrap{background:#040d06;border-bottom:1px solid var(--border);overflow:hidden;height:26px;display:flex;align-items:flex-start;position:sticky;top:0;z-index:100}
+.ticker-label{background:var(--gold);color:#000;font-size:9px;font-weight:800;letter-spacing:1.5px;padding:0 12px;height:100%;display:flex;align-items:flex-start;padding-top:5px;flex-shrink:0;text-transform:uppercase}
+.ticker-track{flex:1;overflow:hidden;position:relative;height:100%}
+.ticker-inner{display:inline-block;white-space:nowrap;position:absolute;top:4px}
+.ticker-inner span{font-size:11px;color:#dde8d5;padding:0 24px}
+.ticker-inner span::before{content:'◆ ';color:var(--gold);font-size:8px}
+
+/* ── Scores Ticker Bar ── */
+.scores-bar{background:#040d06;border-bottom:1px solid var(--border);display:flex;align-items:center;height:36px;overflow:hidden}
+.sb-label{background:#0f1e13;font-size:9px;font-weight:800;color:var(--muted);letter-spacing:1.2px;padding:0 12px;white-space:nowrap;border-right:1px solid var(--border);height:36px;display:flex;align-items:center;text-transform:uppercase;flex-shrink:0}
+.sb-track{flex:1;overflow:hidden;position:relative;height:36px}
+.sb-inner{display:inline-flex;gap:8px;position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;padding:0 8px}
+.sb-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;padding:3px 9px;border-radius:5px;background:var(--surface);border:1px solid var(--border);flex-shrink:0}
+.sb-sport{font-size:12px}
+.sb-match{display:flex;align-items:center;gap:4px}
+.sb-abbr{font-size:10px;font-weight:700;color:var(--muted)}
+.sb-abbr.win{color:var(--text)}
+.sb-score{font-size:12px;font-weight:700;font-family:'SF Mono',monospace}
+.sb-div{color:var(--border);font-size:10px;padding:0 1px}
+.sb-status{font-size:9px;color:var(--muted)}
+.sb-live{font-size:9px;color:var(--dn);font-weight:700}
+
+/* ── Header ── */
+.dash-header{background:linear-gradient(135deg,#0b1f10,#061209);border-bottom:1px solid var(--border);padding:11px 18px;display:flex;align-items:center;gap:10px}
+.dash-header h1{font-size:16px;font-weight:700;letter-spacing:-.3px}
+.dash-meta{font-size:11px;color:var(--muted);margin-left:auto;display:flex;align-items:center;gap:14px}
+.back-btn{font-size:11px;color:var(--gold);text-decoration:none;border:1px solid rgba(244,196,48,.4);padding:3px 10px;border-radius:4px}
+.back-btn:hover{background:rgba(244,196,48,.1)}
+
+/* ── Grid ── */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px;max-width:1440px;margin:0 auto}
+.widget{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;overflow:hidden;min-height:80px}
+.widget.span2{grid-column:span 2}
+.widget.span3{grid-column:span 3}
+.w-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.muted{color:var(--muted)}.up{color:var(--up)}.dn{color:var(--dn)}
+.mono{font-family:'SF Mono',Menlo,monospace}
+.dim{color:var(--muted);font-size:12px}
+
+/* ── Market ── */
+.mkt-price{font-size:28px;font-weight:700;font-family:'SF Mono',monospace;letter-spacing:-1px}
+.mkt-chg{font-size:13px;font-weight:600;margin-top:4px}
+
+/* ── Game box ── */
+.game-box{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 8px}
+.gt{text-align:center}
+.gt .abbr{font-size:11px;font-weight:700;color:var(--muted)}
+.gt .score{font-size:26px;font-weight:700;font-family:'SF Mono',monospace;line-height:1.1}
+.gm-mid{text-align:center;flex:1;font-size:10px;color:var(--muted)}
+.gm-final{font-size:11px;color:var(--gold);font-weight:600}
+.pitch-line{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px;gap:4px}
+.next-lbl{font-size:9px;font-weight:700;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;margin-top:10px}
+.prev-lbl{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+
+/* ── PGA ── */
+.lb-row{display:grid;grid-template-columns:22px 1fr 36px 34px;gap:3px;padding:4px 0;border-bottom:1px solid rgba(30,61,38,.5);font-size:12px;align-items:center}
+.lb-row:last-child{border:none}
+.lb-pos{font-size:10px;color:var(--muted)}
+.lb-sc{font-family:'SF Mono',monospace;font-weight:700;text-align:right}
+.lb-thru{font-size:9px;color:var(--muted);text-align:right}
+.grn{color:var(--up)}.red{color:var(--dn)}.even{color:var(--text)}
+
+/* ── HR ── */
+.hr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:2px}
+.hr-row{display:grid;grid-template-columns:18px 1fr 32px 56px 52px;gap:5px;padding:4px 6px;font-size:12px;align-items:center;border-radius:4px}
+.hr-row:nth-child(odd){background:var(--surface2)}
+.hr-dist{font-family:'SF Mono',monospace;font-weight:700;color:var(--gold);text-align:right}
+.hr-team{font-size:9px;color:var(--muted);background:rgba(30,61,38,.8);padding:1px 4px;border-radius:3px;text-align:center}
+.hr-ttl{font-size:10px;color:var(--muted)}
+
+/* ── Warriors ── */
+.gsw-game{background:var(--surface2);border-radius:7px;padding:10px;margin-bottom:10px}
+.gsw-teams{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gsw-team .abbr{font-size:11px;color:var(--muted);font-weight:700}
+.gsw-team .sc{font-size:24px;font-weight:700;font-family:'SF Mono',monospace}
+.gsw-status{font-size:9px;color:var(--gold);text-align:center;margin-top:3px}
+.gsw-leaders{margin-top:8px;display:flex;flex-direction:column;gap:3px}
+.leader-row{display:flex;justify-content:space-between;font-size:11px;align-items:center}
+.leader-pts{font-family:'SF Mono',monospace;font-weight:700;color:var(--gold)}
+
+/* ── NBA West ── */
+.stbl{width:100%;border-collapse:collapse;font-size:11px}
+.stbl th{color:var(--muted);font-size:9px;text-transform:uppercase;padding:3px 4px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;letter-spacing:.3px}
+.stbl th:nth-child(1),.stbl th:nth-child(2){text-align:left}
+.stbl td{padding:3px 4px;border-bottom:1px solid rgba(30,61,38,.35);text-align:right;font-size:11px}
+.stbl td:nth-child(1){color:var(--muted);font-size:10px;width:18px;text-align:left}
+.stbl td:nth-child(2){text-align:left;font-weight:600}
+.stbl tr.gs-row td:nth-child(2){color:var(--gold)}
+.stbl tr.gs-row{background:rgba(0,103,71,.1)}
+.stbl tr.divider td{border-top:1px solid rgba(244,196,48,.3)}
+
+/* ── NBA Leaders ── */
+.leaders-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px}
+.leader-card{background:var(--surface2);border-radius:6px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center}
+.lc-name{font-size:12px;font-weight:600}
+.lc-team{font-size:9px;color:var(--muted)}
+.lc-stats{text-align:right;font-size:11px;font-family:'SF Mono',monospace}
+.lc-pts{font-size:14px;font-weight:700;color:var(--gold)}
+
+/* ── Raiders ── */
+.r-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:3px}
+.r-row{display:grid;grid-template-columns:44px 1fr 64px;gap:5px;padding:4px 6px;font-size:11px;align-items:center;border-radius:4px}
+.r-row:nth-child(odd){background:var(--surface2)}
+
+/* ── F1 ── */
+.f1-row{display:grid;grid-template-columns:18px 1fr 44px;gap:3px;padding:4px 0;border-bottom:1px solid rgba(30,61,38,.4);font-size:12px;align-items:center}
+.f1-row:last-child{border:none}
+.f1-p{color:var(--muted);font-size:10px}
+.f1-pts{font-family:'SF Mono',monospace;font-weight:700;color:var(--gold);text-align:right}
+.f1-sub{font-size:9px;color:var(--muted)}
+.f1-time-val{font-size:10px;color:var(--muted);text-align:right}
+.next-race-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px}
+.nr-name{font-size:14px;font-weight:700;margin-bottom:2px}
+.nr-circuit{font-size:10px;color:var(--muted);margin-bottom:10px}
+.nr-session{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(30,61,38,.4);font-size:12px}
+.nr-session:last-child{border:none}
+.nr-sess-label{font-weight:600;font-size:11px}
+.nr-sess-time{font-size:11px;color:var(--muted);text-align:right}
+
+@media(max-width:960px){.grid{grid-template-columns:1fr 1fr}.widget.span3{grid-column:span 2}}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.widget.span2,.widget.span3{grid-column:span 1}}
+</style>
+</head>
+<body>
+
+<!-- News Ticker -->
+<div class="ticker-wrap">
+  <div class="ticker-label">News</div>
+  <div class="ticker-track" id="ticker-track">
+    <div class="ticker-inner" id="ticker"><span>Loading headlines…</span></div>
+  </div>
+</div>
+
+<!-- Live Scores Bar (ticker) -->
+<div class="scores-bar">
+  <div class="sb-label">Scores</div>
+  <div class="sb-track">
+    <div class="sb-inner" id="sb-inner"><span class="dim" style="padding:0 12px">Loading…</span></div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="dash-header">
+  <span style="font-size:18px">📊</span>
+  <h1>Dashboard</h1>
+  <div class="dash-meta">
+    <span id="last-upd">—</span>
+    <a class="back-btn" href="/">⛳ Golf Draft</a>
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- S&P 500 -->
+  <div class="widget">
+    <div class="w-title"><span class="dot" style="background:#22c55e"></span>S&amp;P 500</div>
+    <div id="w-market"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- SF Giants -->
+  <div class="widget">
+    <div class="w-title"><span class="dot" style="background:#FD5A1E"></span>SF Giants</div>
+    <div id="w-giants"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- PGA — 2 row span -->
+  <div class="widget" style="grid-row:span 2">
+    <div class="w-title"><span class="dot" style="background:var(--gold)"></span>PGA Leaderboard</div>
+    <div id="w-pga"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- MLB HR Leaders (span 2) -->
+  <div class="widget span2">
+    <div class="w-title"><span class="dot" style="background:#ef4444"></span>MLB Home Run Leaders — <span id="hr-season-lbl" style="font-weight:400">2026 Season</span></div>
+    <div id="w-hrs"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- Warriors — 2 row span -->
+  <div class="widget" style="grid-row:span 2">
+    <div class="w-title"><span class="dot" style="background:#1D428A"></span>GS Warriors</div>
+    <div id="w-warriors"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- NBA West (span 2, 2 row span) -->
+  <div class="widget span2" style="grid-row:span 2">
+    <div class="w-title"><span class="dot" style="background:#1D428A"></span>NBA Western Conference</div>
+    <div id="w-nbawest"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- NBA Leaders -->
+  <div class="widget">
+    <div class="w-title"><span class="dot" style="background:#1D428A"></span>NBA Scoring Leaders</div>
+    <div id="w-leaders"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- Raiders (full width) -->
+  <div class="widget span3">
+    <div class="w-title"><span class="dot" style="background:#A5ACAF"></span>LV Raiders Schedule</div>
+    <div id="w-raiders"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- F1 Drivers -->
+  <div class="widget">
+    <div class="w-title"><span class="dot" style="background:#e10600"></span>F1 Driver Standings</div>
+    <div id="w-f1d"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- F1 Constructors -->
+  <div class="widget">
+    <div class="w-title"><span class="dot" style="background:#e10600"></span>F1 Constructor Standings</div>
+    <div id="w-f1c"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- F1 Next Race -->
+  <div class="widget">
+    <div class="w-title"><span class="dot" style="background:#e10600"></span>F1 Next Race</div>
+    <div id="w-f1next"><span class="dim">Loading…</span></div>
+  </div>
+
+  <!-- Sumo -->
+  <div class="widget span2">
+    <div class="w-title"><span class="dot" style="background:#c0392b"></span>Sumo — <span id="sumo-basho-lbl" style="font-weight:400">Last Basho</span></div>
+    <div id="w-sumo"><span class="dim">Loading…</span></div>
+  </div>
+
+</div><!-- /grid -->
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (n, d=2) => (+n).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+
+function scoreClass(s) {
+  const n = parseInt(s);
+  if (isNaN(n) || n === 0 || s === 'E') return 'even';
+  return n < 0 ? 'grn' : 'red';
+}
+function fmtScore(s) {
+  if (!s || s === 'E') return 'E';
+  const n = parseInt(s);
+  if (isNaN(n) || n === 0) return 'E';
+  return n > 0 ? `+${n}` : `${n}`;
+}
+function fmtDT(iso, opts) {
+  return new Date(iso).toLocaleString('en-US', { timeZone:'America/Los_Angeles', ...opts });
+}
+function fmtDate(iso) {
+  return fmtDT(iso, {weekday:'short', month:'short', day:'numeric'});
+}
+function fmtTime(iso) {
+  return fmtDT(iso, {hour:'numeric', minute:'2-digit'});
+}
+
+// ── Generic JS ticker ────────────────────────────────────────────────────────
+function makeTickerAnim(innerId, trackId, speed) {
+  let x = null, raf = null;
+  return function start() {
+    const el = $(innerId);
+    const track = $(trackId) || el?.parentElement;
+    if (!el || !track) return;
+    if (raf) cancelAnimationFrame(raf);
+    if (x === null) x = track.offsetWidth;
+    let last = null;
+    function frame(ts) {
+      if (last !== null) {
+        x -= (ts - last) / 1000 * speed;
+        const half = el.scrollWidth / 2;
+        if (half > 10 && x < -half) x += half;
+      }
+      last = ts;
+      el.style.transform = `translateX(${Math.round(x)}px)`;
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+  };
+}
+
+const startNewsTicker   = makeTickerAnim('ticker',   'ticker-track',  85);
+const startScoresTicker = makeTickerAnim('sb-inner', 'sb-track',      55);
+
+async function loadNews() {
+  try {
+    const d = await fetch('/api/dash/news').then(r => r.json());
+    const arts = d.articles || d.feed || d.headlines || [];
+    if (!arts.length) { startNewsTicker(); return; }
+    const items = arts.map(a => `<span>${a.headline || a.title || ''}</span>`).join('');
+    $('ticker').innerHTML = items + items;
+    startNewsTicker();
+  } catch { startNewsTicker(); }
+}
+
+// ── Scores Ticker ────────────────────────────────────────────────────────────
+async function loadScoresBar() {
+  try {
+    const [mlb, nba] = await Promise.all([
+      fetch('/api/dash/mlb').then(r => r.json()),
+      fetch('/api/dash/nba/scoreboard').then(r => r.json()),
+    ]);
+
+    const items = [];
+    function addGames(events, sport) {
+      for (const ev of events || []) {
+        const comp = ev.competitions?.[0];
+        if (!comp) continue;
+        const away   = comp.competitors?.find(c => c.homeAway === 'away');
+        const home   = comp.competitors?.find(c => c.homeAway === 'home');
+        const state  = comp.status?.type?.state;
+        const detail = comp.status?.type?.shortDetail || '';
+        const isLive = state === 'in';
+        const done   = comp.status?.type?.completed;
+        if (!away || !home) continue;
+
+        // Records
+        const awRec = away.records?.find(r => r.type === 'total')?.summary || '';
+        const hmRec = home.records?.find(r => r.type === 'total')?.summary || '';
+
+        // Leading performer — find top leader across both teams
+        let leader = null;
+        for (const team of [away, home]) {
+          const l = team.leaders?.[0]?.leaders?.[0];
+          if (l) {
+            const cur = parseFloat(l.value);
+            if (!leader || cur > parseFloat(leader.value)) {
+              leader = { name: l.athlete?.shortName || '?', val: l.displayValue,
+                         stat: team.leaders[0].abbreviation, team: team.team?.abbreviation };
+            }
+          }
+        }
+        items.push({ sport, away, home, awRec, hmRec, detail, isLive, done, leader });
+      }
+    }
+    addGames(mlb.events, '⚾');
+    addGames(nba.events, '🏀');
+
+    if (!items.length) {
+      $('sb-inner').innerHTML = `<span style="padding:0 14px;font-size:11px;color:var(--muted)">No games today</span>`;
+      startScoresTicker(); return;
+    }
+
+    const html = items.map(it => {
+      const awScore = parseInt(it.away.score);
+      const hmScore = parseInt(it.home.score);
+      const awWin   = it.done && awScore > hmScore;
+      const hmWin   = it.done && hmScore > awScore;
+      const leaderStr = it.leader
+        ? `<span style="color:var(--border);margin:0 4px">|</span><span style="font-size:10px;color:var(--gold)">${it.leader.name}</span><span style="font-size:10px;color:var(--muted);margin-left:3px">${it.leader.val} ${it.leader.stat}</span>`
+        : '';
+      return `<div class="sb-item">
+        <span class="sb-sport">${it.sport}</span>
+        <div class="sb-match">
+          <span class="sb-abbr ${awWin ? 'win' : ''}">${it.away.team?.abbreviation || '?'}</span>
+          ${it.awRec ? `<span style="font-size:9px;color:var(--muted)">(${it.awRec})</span>` : ''}
+          <span class="sb-score" style="margin:0 3px">${it.away.score ?? '–'}</span>
+          <span class="sb-div">·</span>
+          <span class="sb-score" style="margin:0 3px">${it.home.score ?? '–'}</span>
+          ${it.hmRec ? `<span style="font-size:9px;color:var(--muted)">(${it.hmRec})</span>` : ''}
+          <span class="sb-abbr ${hmWin ? 'win' : ''}">${it.home.team?.abbreviation || '?'}</span>
+        </div>
+        <span class="${it.isLive ? 'sb-live' : 'sb-status'}" style="margin:0 4px">${it.isLive ? '● ' : ''}${it.detail}</span>
+        ${leaderStr}
+      </div>`;
+    }).join('');
+    $('sb-inner').innerHTML = html + html;
+    startScoresTicker();
+  } catch { $('sb-inner').innerHTML = `<span style="padding:0 12px;color:var(--muted);font-size:11px">—</span>`; startScoresTicker(); }
+}
+
+// ── S&P 500 ─────────────────────────────────────────────────────────────────
+async function loadMarket() {
+  try {
+    const d = await fetch('/api/dash/market').then(r => r.json());
+    const meta = d.chart?.result?.[0]?.meta;
+    if (!meta) throw new Error('no meta');
+    const price = meta.regularMarketPrice || meta.price;
+    const prev  = meta.previousClose || meta.chartPreviousClose || price;
+    const chg   = price - prev;
+    const pct   = prev ? (chg / prev) * 100 : 0;
+    const up    = chg >= 0;
+    $('w-market').innerHTML = `
+      <div class="mkt-price">${fmt(price)}</div>
+      <div class="mkt-chg ${up ? 'up' : 'dn'}">
+        ${up ? '▲' : '▼'} ${fmt(Math.abs(chg))} &nbsp;(${fmt(Math.abs(pct))}%)
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:6px">vs prev close ${fmt(prev)}</div>`;
+  } catch { $('w-market').innerHTML = `<span class="dim">—</span>`; }
+}
+
+// ── SF Giants ───────────────────────────────────────────────────────────────
+async function loadGiants() {
+  try {
+    const mlb = await fetch('/api/dash/mlb').then(r => r.json());
+    const live = (mlb.events || []).find(e =>
+      e.competitions?.[0]?.competitors?.some(c =>
+        c.team?.abbreviation === 'SF' || c.team?.name?.includes('Giants')
+      )
+    );
+
+    const d = await fetch('/api/dash/giants').then(r => r.json());
+    const allGames = (d.dates || []).flatMap(dt => dt.games || []);
+    const lastDone = [...allGames].filter(g => g.status?.abstractGameState === 'Final').pop();
+    const nextGame = allGames.find(g => g.status?.abstractGameState === 'Preview' || g.status?.abstractGameState === 'Pre-Game');
+
+    let html = '';
+
+    // Previous game score
+    if (lastDone) {
+      const ls = lastDone.linescore;
+      const homeTeam = lastDone.teams?.home;
+      const awayTeam = lastDone.teams?.away;
+      const hScore = ls?.teams?.home?.runs ?? homeTeam?.score ?? '?';
+      const aScore = ls?.teams?.away?.runs ?? awayTeam?.score ?? '?';
+      const isSFHome = homeTeam?.team?.id === 137;
+      const sfScore = isSFHome ? hScore : aScore;
+      const oppScore = isSFHome ? aScore : hScore;
+      const oppAbbr  = isSFHome ? awayTeam?.team?.abbreviation : homeTeam?.team?.abbreviation;
+      const won = parseInt(sfScore) > parseInt(oppScore);
+      const dateStr = fmtDate(lastDone.gameDate);
+      html += `<div class="prev-lbl">Previous Game</div>
+        <div class="game-box">
+          <div class="gt"><div class="abbr">${isSFHome ? 'SF' : oppAbbr}</div><div class="score">${isSFHome ? sfScore : oppScore}</div></div>
+          <div class="gm-mid"><div class="gm-final">Final</div><div style="font-size:9px;color:var(--muted)">${dateStr}</div></div>
+          <div class="gt"><div class="abbr">${isSFHome ? oppAbbr : 'SF'}</div><div class="score">${isSFHome ? oppScore : sfScore}</div></div>
+        </div>`;
+    }
+
+    // Today's live game (override if active)
+    if (live) {
+      const comp = live.competitions[0];
+      const away = comp.competitors.find(c => c.homeAway === 'away');
+      const home = comp.competitors.find(c => c.homeAway === 'home');
+      const detail = comp.status?.type?.shortDetail || '';
+      const isLive = comp.status?.type?.state === 'in';
+      html = `<div style="font-size:9px;font-weight:700;color:${isLive ? 'var(--dn)' : 'var(--gold)'};letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">${isLive ? '● LIVE' : 'TODAY'}</div>
+        <div class="game-box">
+          <div class="gt"><div class="abbr">${away?.team?.abbreviation}</div><div class="score">${away?.score ?? '0'}</div></div>
+          <div class="gm-mid"><div class="gm-final">${detail}</div></div>
+          <div class="gt"><div class="abbr">${home?.team?.abbreviation}</div><div class="score">${home?.score ?? '0'}</div></div>
+        </div>`;
+    }
+
+    // Next game
+    if (nextGame && !live) {
+      const home = nextGame.teams?.home;
+      const away = nextGame.teams?.away;
+      const hp = home?.probablePitcher?.fullName || '—';
+      const ap = away?.probablePitcher?.fullName || '—';
+      const ds = fmtDate(nextGame.gameDate);
+      const ts = fmtTime(nextGame.gameDate);
+      html += `<div class="next-lbl">Next Game</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:2px">${away?.team?.abbreviation} @ ${home?.team?.abbreviation}</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px">${ds} · ${ts}</div>
+        <div class="pitch-line">
+          <span>${away?.team?.abbreviation}: <b style="color:var(--text)">${ap}</b></span>
+          <span>${home?.team?.abbreviation}: <b style="color:var(--text)">${hp}</b></span>
+        </div>`;
+    }
+
+    $('w-giants').innerHTML = html || `<span class="dim">No data</span>`;
+  } catch(e) { $('w-giants').innerHTML = `<span class="dim">—</span>`; }
+}
+
+// ── PGA Leaderboard ─────────────────────────────────────────────────────────
+async function loadPGA() {
+  try {
+    const d = await fetch('/api/leaderboard').then(r => r.json());
+    if (d.error || !d.players?.length) {
+      $('w-pga').innerHTML = `<div class="dim">No tournament active</div>`; return;
+    }
+    $('w-pga').innerHTML = `
+      <div style="font-size:11px;color:var(--gold);font-weight:600;margin-bottom:2px">${d.tournament || ''}</div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:8px">${d.status || ''}</div>
+      ${d.players.slice(0, 15).map(p => {
+        const sc = scoreClass(p.totalScore);
+        return `<div class="lb-row">
+          <span class="lb-pos">${p.pos}</span>
+          <span style="font-size:12px">${p.name}</span>
+          <span class="lb-sc ${sc}">${fmtScore(p.totalScore)}</span>
+          <span class="lb-thru">${p.thru}</span>
+        </div>`;
+      }).join('')}`;
+  } catch { $('w-pga').innerHTML = `<span class="dim">—</span>`; }
+}
+
+// ── MLB HR Leaders (season) ──────────────────────────────────────────────────
+const MLB_ABBR = {
+  'Los Angeles Angels':'LAA','Houston Astros':'HOU','Oakland Athletics':'OAK',
+  'Toronto Blue Jays':'TOR','Atlanta Braves':'ATL','Milwaukee Brewers':'MIL',
+  'St. Louis Cardinals':'STL','Chicago Cubs':'CHC','Arizona Diamondbacks':'ARI',
+  'Los Angeles Dodgers':'LAD','San Francisco Giants':'SF','Cleveland Guardians':'CLE',
+  'Seattle Mariners':'SEA','Miami Marlins':'MIA','New York Mets':'NYM',
+  'Washington Nationals':'WSH','Baltimore Orioles':'BAL','San Diego Padres':'SD',
+  'Philadelphia Phillies':'PHI','Pittsburgh Pirates':'PIT','Texas Rangers':'TEX',
+  'Tampa Bay Rays':'TB','Boston Red Sox':'BOS','Cincinnati Reds':'CIN',
+  'Colorado Rockies':'COL','Kansas City Royals':'KC','Detroit Tigers':'DET',
+  'Minnesota Twins':'MIN','Chicago White Sox':'CWS','New York Yankees':'NYY',
+  'Athletics':'ATH',
+};
+function mlbAbbr(name) {
+  if (!name) return '?';
+  return MLB_ABBR[name] || name.split(' ').slice(-1)[0].slice(0,3).toUpperCase();
+}
+
+async function loadMLBHRs() {
+  try {
+    const d = await fetch('/api/dash/mlb/hr-leaders').then(r => r.json());
+    const splits = d.stats?.[0]?.splits || [];
+    if (!splits.length) { $('w-hrs').innerHTML = `<div class="dim">No HR data yet</div>`; return; }
+    const year = new Date().getFullYear();
+    $('hr-season-lbl') && ($('hr-season-lbl').textContent = `${year} Season`);
+    $('w-hrs').innerHTML = `<div class="hr-grid">${
+      splits.map((s, i) => {
+        const name  = s.player?.fullName || '?';
+        const team  = mlbAbbr(s.team?.name);
+        const hr    = s.stat?.homeRuns ?? '—';
+        const avg   = s.stat?.avg || '—';
+        const slg   = s.stat?.slg || '—';
+        return `<div class="hr-row">
+          <span style="font-size:10px;color:var(--muted);min-width:16px">${i+1}</span>
+          <span>${name}</span>
+          <span class="hr-team">${team}</span>
+          <span class="hr-dist">${hr} HR</span>
+          <span class="hr-ttl">${avg} AVG</span>
+        </div>`;
+      }).join('')
+    }</div>`;
+  } catch { $('w-hrs').innerHTML = `<span class="dim">—</span>`; }
+}
+
+// ── GS Warriors ─────────────────────────────────────────────────────────────
+async function loadWarriors() {
+  try {
+    const d = await fetch('/api/dash/warriors/game').then(r => r.json());
+    if (!d.game) { $('w-warriors').innerHTML = `<div class="dim">No recent game data</div>`; return; }
+
+    const comp = d.game.competitions?.[0];
+    const gs   = comp?.competitors?.find(c => c.team?.abbreviation === 'GS');
+    const opp  = comp?.competitors?.find(c => c.team?.abbreviation !== 'GS');
+    const done = comp?.status?.type?.completed;
+    const live = comp?.status?.type?.state === 'in';
+    const detail = comp?.status?.type?.shortDetail || '';
+    const gsWon = gs?.winner;
+
+    let html = `<div class="gsw-game">
+      <div style="font-size:9px;font-weight:700;color:${live ? 'var(--dn)' : 'var(--gold)'};letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">
+        ${live ? '● LIVE' : done ? 'Final' : 'Next'}
+      </div>
+      <div class="gsw-teams">
+        <div class="gsw-team" style="text-align:left">
+          <div class="abbr">${gs?.homeAway === 'away' ? 'GS' : (opp?.team?.abbreviation || '?')}</div>
+          <div class="sc">${gs?.homeAway === 'away' ? (gs?.score ?? '–') : (opp?.score ?? '–')}</div>
+        </div>
+        <div style="font-size:10px;color:var(--muted)">@</div>
+        <div class="gsw-team" style="text-align:right">
+          <div class="abbr">${gs?.homeAway === 'home' ? 'GS' : (opp?.team?.abbreviation || '?')}</div>
+          <div class="sc">${gs?.homeAway === 'home' ? (gs?.score ?? '–') : (opp?.score ?? '–')}</div>
+        </div>
+      </div>
+      <div class="gsw-status">${detail}${done && gsWon !== undefined ? (gsWon ? ' · W ✓' : ' · L') : ''}</div>
+    </div>`;
+
+    // Leading scorers from summary
+    const leaders = d.summary?.leaders || [];
+    const ptsLeader = leaders.find(l => l.name === 'pointsLeader' || l.name === 'points');
+    const rebLeader = leaders.find(l => l.name === 'reboundsLeader' || l.name === 'rebounds');
+    const astLeader = leaders.find(l => l.name === 'assistsLeader' || l.name === 'assists');
+
+    const leaderRow = (label, leader) => {
+      const l = leader?.leaders?.[0];
+      if (!l) return '';
+      return `<div class="leader-row">
+        <span><span style="font-size:9px;color:var(--muted);margin-right:4px">${label}</span>${l.athlete?.shortName || l.athlete?.displayName || '?'} <span style="font-size:9px;color:var(--muted)">${l.team?.abbreviation || ''}</span></span>
+        <span class="leader-pts">${l.displayValue}</span>
+      </div>`;
+    };
+
+    if (ptsLeader || rebLeader || astLeader) {
+      html += `<div style="font-size:9px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Leaders</div>
+        <div class="gsw-leaders">
+          ${leaderRow('PTS', ptsLeader)}
+          ${leaderRow('REB', rebLeader)}
+          ${leaderRow('AST', astLeader)}
+        </div>`;
+    }
+
+    $('w-warriors').innerHTML = html;
+  } catch(e) { $('w-warriors').innerHTML = `<span class="dim">—</span>`; }
+}
+
+// ── NBA West Standings ───────────────────────────────────────────────────────
+async function loadNBAWest() {
+  try {
+    const d = await fetch('/api/dash/nba/west').then(r => r.json());
+
+    // Try multiple paths to find Western conference entries
+    let entries = [];
+    const tryPath = obj => {
+      if (!obj) return;
+      // direct entries
+      if (Array.isArray(obj.entries)) { entries = obj.entries; return; }
+      if (obj.standings?.entries?.length) { entries = obj.standings.entries; return; }
+      // children / groups
+      const kids = obj.children || obj.groups || obj.standings?.groups || [];
+      for (const k of kids) {
+        const name = (k.name || k.abbreviation || '').toLowerCase();
+        if (name.includes('west') || name === 'w') {
+          if (k.standings?.entries?.length) { entries = k.standings.entries; return; }
+          if (k.entries?.length) { entries = k.entries; return; }
+        }
+      }
+      // fallback: merge all entries from all children
+      if (!entries.length && kids.length) {
+        for (const k of kids) {
+          entries = entries.concat(k.standings?.entries || k.entries || []);
+        }
+      }
+    };
+    tryPath(d);
+    if (!entries.length) tryPath(d.standings);
+    if (!entries.length) tryPath(d.children?.[0]);
+
+    if (!entries.length) {
+      $('w-nbawest').innerHTML = `<div class="dim">Standings unavailable</div>`; return;
+    }
+
+    // Filter West (conference id 8 = West in ESPN NBA, or check confLongName)
+    const westEntries = entries.filter(e => {
+      const conf = (e.team?.conference || e.conference || '').toLowerCase();
+      return conf.includes('west') || conf === 'w' || !conf; // keep all if no conf data
+    });
+
+    const sorted = [...(westEntries.length ? westEntries : entries)]
+      .sort((a, b) => {
+        const wa = parseFloat(a.stats?.find(s => s.name === 'winPercent')?.value ?? 0);
+        const wb = parseFloat(b.stats?.find(s => s.name === 'winPercent')?.value ?? 0);
+        return wb - wa;
+      })
+      .slice(0, 15);
+
+    const stat = (e, name) => e.stats?.find(s => s.name === name)?.displayValue ?? '—';
+
+    $('w-nbawest').innerHTML = `<table class="stbl">
+      <thead><tr>
+        <th>#</th><th>Team</th><th>W</th><th>L</th><th>PCT</th><th>GB</th><th>HOME</th><th>AWAY</th><th>L10</th><th>STRK</th>
+      </tr></thead>
+      <tbody>${sorted.map((t, i) => {
+        const abbr = t.team?.abbreviation || '?';
+        const isGS = abbr === 'GS';
+        return `<tr class="${isGS ? 'gs-row' : ''} ${i === 5 ? 'divider' : ''}">
+          <td>${i+1}</td>
+          <td>${abbr}</td>
+          <td>${stat(t,'wins')}</td>
+          <td>${stat(t,'losses')}</td>
+          <td>${stat(t,'winPercent')}</td>
+          <td>${stat(t,'gamesBehind')}</td>
+          <td>${stat(t,'homeRecord')}</td>
+          <td>${stat(t,'awayRecord')}</td>
+          <td>${stat(t,'lastTenRecord') || stat(t,'last10') || '—'}</td>
+          <td>${stat(t,'streak')}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+  } catch(e) { $('w-nbawest').innerHTML = `<span class="dim">—</span>`; }
+}
+
+// ── NBA Leading Scorers ──────────────────────────────────────────────────────
+async function loadNBALeaders() {
+  try {
+    const d = await fetch('/api/dash/nba/leaders').then(r => r.json());
+    const leaders = d.leaders || [];
+    if (!leaders.length) { $('w-leaders').innerHTML = `<div class="dim">No data</div>`; return; }
+    $('w-leaders').innerHTML = `
+      <div style="font-size:9px;color:var(--gold);font-weight:700;letter-spacing:1px;margin-bottom:8px">${d.label || 'Today'}</div>
+      <div class="leaders-grid">${
+        leaders.slice(0, 12).map(l => `<div class="leader-card">
+          <div>
+            <div class="lc-name">${l.name}</div>
+            <div class="lc-team">${l.team} · ${l.game}</div>
+          </div>
+          <div class="lc-stats">
+            <div class="lc-pts">${l.pts}</div>
+            <div style="font-size:9px;color:var(--muted)">${l.reb}r ${l.ast}a</div>
+          </div>
+        </div>`).join('')
+      }</div>`;
+  } catch { $('w-leaders').innerHTML = `<span class="dim">—</span>`; }
+}
+
+// ── LV Raiders Schedule ──────────────────────────────────────────────────────
+async function loadRaiders() {
+  try {
+    const d = await fetch('/api/dash/raiders').then(r => r.json());
+    const events = d.events || [];
+    if (!events.length) {
+      $('w-raiders').innerHTML = `<div class="dim" style="text-align:center;padding:12px 0">2026 NFL schedule has not been released yet. Check back in April.</div>`;
+      return;
+    }
+    $('w-raiders').innerHTML = `<div class="r-grid">${
+      events.slice(0, 18).map(e => {
+        const comp = e.competitions?.[0];
+        const lv  = comp?.competitors?.find(c => ['LV','OAK'].includes(c.team?.abbreviation));
+        const opp = comp?.competitors?.find(c => !['LV','OAK'].includes(c.team?.abbreviation));
+        const ds  = new Date(e.date).toLocaleDateString('en', {month:'short', day:'numeric'});
+        const done = comp?.status?.type?.completed;
+        const won  = lv?.winner;
+        return `<div class="r-row">
+          <span style="color:var(--muted);font-size:10px">${ds}</span>
+          <span>${lv?.homeAway === 'home' ? 'vs' : '@'} ${opp?.team?.abbreviation || '?'}</span>
+          <span style="${done ? (won ? 'color:var(--up)' : 'color:var(--dn)') : 'color:var(--muted)'}">
+            ${done ? (won ? 'W ' : 'L ') + (lv?.score||'') + '–' + (opp?.score||'') : '—'}
+          </span>
+        </div>`;
+      }).join('')
+    }</div>`;
+  } catch { $('w-raiders').innerHTML = `<span class="dim">—</span>`; }
+}
+
+// ── F1 ───────────────────────────────────────────────────────────────────────
+async function loadF1() {
+  try {
+    const [drvD, ctorD, schedD] = await Promise.all([
+      fetch('/api/dash/f1/drivers').then(r => r.json()),
+      fetch('/api/dash/f1/constructors').then(r => r.json()),
+      fetch('/api/dash/f1/schedule').then(r => r.json()),
+    ]);
+
+    // Drivers
+    const drivers = drvD.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || [];
+    $('w-f1d').innerHTML = drivers.slice(0, 10).map(d => `
+      <div class="f1-row">
+        <span class="f1-p">${d.position}</span>
+        <span>${d.Driver?.givenName?.[0]}. ${d.Driver?.familyName}
+          <br><span class="f1-sub">${d.Constructors?.[0]?.name || ''}</span>
+        </span>
+        <span class="f1-pts">${d.points}</span>
+      </div>`).join('') || `<div class="dim">No data</div>`;
+
+    // Constructors
+    const ctors = ctorD.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || [];
+    $('w-f1c').innerHTML = ctors.slice(0, 10).map(c => `
+      <div class="f1-row">
+        <span class="f1-p">${c.position}</span>
+        <span>${c.Constructor?.name}</span>
+        <span class="f1-pts">${c.points}</span>
+      </div>`).join('') || `<div class="dim">No data</div>`;
+
+    // Next race
+    const races = schedD.MRData?.RaceTable?.Races || [];
+    const now   = Date.now();
+    const next  = races.find(r => new Date(r.date + 'T' + (r.time || '12:00:00Z')).getTime() > now);
+
+    if (!next) { $('w-f1next').innerHTML = `<div class="dim">Season complete</div>`; return; }
+
+    const sessions = [];
+    if (next.FirstPractice)    sessions.push({ label:'FP1',  ...next.FirstPractice });
+    if (next.SecondPractice)   sessions.push({ label:'FP2',  ...next.SecondPractice });
+    if (next.ThirdPractice)    sessions.push({ label:'FP3',  ...next.ThirdPractice });
+    if (next.SprintQualifying) sessions.push({ label:'SQ',   ...next.SprintQualifying });
+    if (next.Sprint)           sessions.push({ label:'Sprint',...next.Sprint });
+    if (next.Qualifying)       sessions.push({ label:'Quali', ...next.Qualifying });
+    sessions.push({ label:'Race', date: next.date, time: next.time || '12:00:00Z' });
+
+    $('w-f1next').innerHTML = `
+      <div class="next-race-box">
+        <div class="nr-name">Round ${next.round} · ${next.raceName}</div>
+        <div class="nr-circuit">${next.Circuit?.circuitName}, ${next.Circuit?.Location?.country}</div>
+        ${sessions.map(s => {
+          const dt = new Date(s.date + 'T' + (s.time || '12:00:00Z'));
+          const isPast = dt.getTime() < now;
+          const ds = dt.toLocaleDateString('en-US', {timeZone:'America/Los_Angeles', weekday:'short', month:'short', day:'numeric'});
+          const ts = dt.toLocaleTimeString('en-US', {timeZone:'America/Los_Angeles', hour:'numeric', minute:'2-digit'});
+          const isRace = s.label === 'Race';
+          const isQuali = s.label === 'Quali';
+          return `<div class="nr-session" style="${isPast ? 'opacity:.45' : ''}">
+            <span class="nr-sess-label" style="${isRace ? 'color:var(--gold)' : isQuali ? 'color:var(--text)' : ''}">${s.label}</span>
+            <span class="nr-sess-time">${ds} · ${ts} PT</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+  } catch(e) {
+    ['w-f1d','w-f1c','w-f1next'].forEach(id => $(id).innerHTML = `<span class="dim">—</span>`);
+  }
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+// ── Sumo ─────────────────────────────────────────────────────────────────────
+async function loadSumo() {
+  try {
+    const d = await fetch('/api/dash/sumo').then(r => r.json());
+    if (d.error) { $('w-sumo').innerHTML = `<div class="dim">${d.error}</div>`; return; }
+
+    const lb = d.lastBasho;
+    const nb = d.nextBasho;
+    const lbDate = lb ? new Date(lb.endDate).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}) : '';
+    const lbStart = lb ? new Date(lb.startDate).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '';
+    if (lb) $('sumo-basho-lbl').textContent = `${lb.location || 'Last Basho'} · ${lbStart}`;
+
+    let nextHtml = '';
+    if (nb) {
+      const ns = new Date(nb.startDate).toLocaleDateString('en-US',{weekday:'short',month:'long',day:'numeric',year:'numeric'});
+      const ne = new Date(nb.endDate).toLocaleDateString('en-US',{month:'long',day:'numeric'});
+      nextHtml = `<div style="margin-top:12px;background:var(--surface2);border-radius:7px;padding:9px 12px">
+        <div style="font-size:9px;font-weight:700;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Next Basho</div>
+        <div style="font-size:13px;font-weight:600">${nb.location || 'TBA'}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${ns} – ${ne}</div>
+      </div>`;
+    }
+
+    $('w-sumo').innerHTML = `
+      <div style="font-size:11px;color:var(--gold);font-weight:600;margin-bottom:8px">
+        🏆 Winner: ${d.lastBasho.winner}
+      </div>
+      <div style="display:grid;grid-template-columns:18px 1fr 60px 44px;gap:3px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:3px 0;border-bottom:1px solid var(--border);margin-bottom:3px">
+        <span>#</span><span>Rikishi</span><span>Rank</span><span style="text-align:right">W–L</span>
+      </div>
+      ${(d.standings || []).map((r, i) => `
+        <div style="display:grid;grid-template-columns:18px 1fr 60px 44px;gap:3px;padding:4px 0;border-bottom:1px solid rgba(30,61,38,.35);align-items:center;font-size:12px">
+          <span style="font-size:10px;color:var(--muted)">${i+1}</span>
+          <span style="font-weight:${i===0?'700':'400'};color:${i===0?'var(--gold)':'var(--text)'}">${r.name}</span>
+          <span style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.rank}</span>
+          <span style="font-family:'SF Mono',monospace;font-weight:700;text-align:right;color:${r.wins>=10?'var(--up)':r.wins<=7?'var(--dn)':'var(--text)'}">${r.wins}–${r.losses}</span>
+        </div>`).join('')}
+      ${nextHtml}`;
+  } catch(e) { $('w-sumo').innerHTML = `<span class="dim">—</span>`; }
+}
+
+async function loadAll() {
+  await Promise.all([
+    loadNews(), loadScoresBar(),
+    loadMarket(), loadGiants(), loadMLBHRs(), loadPGA(),
+    loadWarriors(), loadNBAWest(), loadNBALeaders(),
+    loadRaiders(), loadF1(), loadSumo(),
+  ]);
+  $('last-upd').textContent = 'Updated ' +
+    new Date().toLocaleTimeString('en', {hour:'numeric', minute:'2-digit'});
+}
+
+loadAll();
+setInterval(loadAll, 60_000);
+</script>
+</body>
+</html>

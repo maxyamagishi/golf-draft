@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Masters 2026 Draft</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#090f0b;--surface:#0f1e13;--surface2:#162a1b;--border:#1e3d26;
+  --text:#f0ede4;--muted:#7a9e82;--green:#006747;--gold:#F4C430;
+  --red:#c0392b;--up:#22c55e;--dn:#ef4444;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:60px}
+
+/* Header */
+header{background:linear-gradient(135deg,#0b1f10,#061209);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;gap:14px}
+header .logo{font-size:26px}
+header h1{font-size:20px;font-weight:700;letter-spacing:-.3px}
+header .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.refresh-dot{width:8px;height:8px;border-radius:50%;background:var(--up);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:background .15s;background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn:hover{background:var(--surface2)}
+.btn:active{transform:scale(.97)}
+
+/* Container */
+.container{max-width:1200px;margin:0 auto;padding:24px 18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:18px}
+.card-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:14px}
+
+/* Status banner */
+.status-banner{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 20px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.status-tn{font-size:17px;font-weight:700}
+.status-detail{font-size:12px;color:var(--muted);margin-top:2px}
+.status-right{font-size:11px;color:var(--muted);text-align:right}
+
+/* Full field table */
+.field-hdr,.field-row{display:grid;grid-template-columns:38px 1fr 52px 52px 44px 44px 44px 44px 58px;align-items:center;padding:7px 10px;gap:4px}
+.field-hdr{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:3px}
+.field-row{border-radius:7px;cursor:default;transition:background .1s}
+.field-row:hover{background:var(--surface2)}
+.field-row.not-started{opacity:.65}
+.field-row.cut{opacity:.35}
+.f-pos{font-size:12px;font-weight:700;color:var(--muted)}
+.f-player{display:flex;align-items:center;gap:8px;overflow:hidden}
+.f-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drafter-tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;color:#fff;white-space:nowrap;flex-shrink:0}
+.f-total{font-size:14px;font-weight:800;font-family:'SF Mono',monospace;text-align:right}
+.f-thru{font-size:11px;color:var(--muted);text-align:right}
+.f-teetime{font-size:10px;color:var(--gold);text-align:right;font-weight:600}
+.f-round{font-size:11px;font-family:'SF Mono',monospace;text-align:center;color:var(--muted)}
+.f-round.under{color:var(--up)}.f-round.over{color:var(--dn)}.f-round.even{color:var(--muted)}
+.up{color:var(--up)}.dn{color:var(--dn)}.muted{color:var(--muted)}
+
+/* Team results grid */
+.teams-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.team-card{background:var(--surface2);border-radius:10px;overflow:hidden;border-left:4px solid transparent}
+.team-hdr{padding:12px 14px;display:flex;align-items:center;justify-content:space-between}
+.team-hdr-name{font-size:15px;font-weight:700}
+.team-hdr-total{font-size:16px;font-weight:800;font-family:'SF Mono',monospace}
+.team-row{display:grid;grid-template-columns:1fr 44px 44px 44px 44px 52px 46px;align-items:center;padding:5px 14px;gap:4px;font-size:12px;border-top:1px solid rgba(30,61,38,.5)}
+.team-row.not-started{opacity:.55}
+.team-row.cut{opacity:.3}
+.tr-name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-rd{font-size:11px;font-family:'SF Mono',monospace;text-align:center;color:var(--muted)}
+.tr-rd.under{color:var(--up)}.tr-rd.over{color:var(--dn)}
+.tr-total{font-size:13px;font-weight:700;font-family:'SF Mono',monospace;text-align:right}
+.tr-thru{font-size:10px;color:var(--muted);text-align:right}
+.tr-teetime{font-size:10px;color:var(--gold);text-align:right;font-weight:600}
+.team-sub-hdr{display:grid;grid-template-columns:1fr 44px 44px 44px 44px 52px 46px;align-items:center;padding:3px 14px 4px;gap:4px;font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;background:rgba(0,0,0,.2)}
+.cut-divider{grid-column:1/-1;padding:4px 14px;font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;background:rgba(0,0,0,.15);border-top:1px solid rgba(30,61,38,.5)}
+
+/* Loader */
+.loader{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-msg{padding:30px;text-align:center;color:var(--muted);font-size:13px}
+
+/* Scrollable field */
+.field-scroll{max-height:420px;overflow-y:auto}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+@media(max-width:700px){
+  .field-hdr,.field-row{grid-template-columns:32px 1fr 46px 46px 36px 36px 36px 36px 50px;font-size:11px}
+  .teams-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">⛳</span>
+  <div>
+    <h1>Masters 2026</h1>
+    <div class="sub">Augusta National · Draft Results</div>
+  </div>
+  <div class="hdr-right">
+    <span class="refresh-dot"></span>
+    <span id="upd-time" style="font-size:11px;color:var(--muted)">—</span>
+    <button class="btn" id="btn-refresh">Refresh</button>
+    <a class="btn" href="/dashboard" style="text-decoration:none">📊 Dashboard</a>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Status -->
+  <div class="status-banner">
+    <div>
+      <div class="status-tn" id="tourn-name">Masters Tournament</div>
+      <div class="status-detail" id="tourn-status">Loading…</div>
+    </div>
+    <div class="status-right" id="tourn-right"></div>
+  </div>
+
+  <!-- Full field -->
+  <div class="card" style="margin-bottom:18px">
+    <div class="card-title">Full Field — sorted by score</div>
+    <div class="field-hdr">
+      <span>Pos</span>
+      <span>Player · Team</span>
+      <span style="text-align:right">Total</span>
+      <span style="text-align:right">Thru</span>
+      <span style="text-align:center">R1</span>
+      <span style="text-align:center">R2</span>
+      <span style="text-align:center">R3</span>
+      <span style="text-align:center">R4</span>
+      <span style="text-align:right">Score</span>
+    </div>
+    <div class="field-scroll" id="field-list">
+      <div class="loading-msg"><span class="loader"></span></div>
+    </div>
+  </div>
+
+  <!-- Team results -->
+  <div class="card-title" style="padding-left:4px;margin-bottom:12px">Team Standings — ranked by best golfer's score</div>
+  <div class="teams-grid" id="teams-grid">
+    <div class="loading-msg"><span class="loader"></span></div>
+  </div>
+
+</div>
+
+<script>
+// ── Draft picks ───────────────────────────────────────────────────────────────
+const TEAMS = [
+  { name:'Teeks',  color:'#006747', picks:['Bryson DeChambeau','Patrick Reed','Collin Morikawa','Corey Conners','Sungjae Im','Sepp Straka','Maverick McNealy','Kurt Kitayama'] },
+  { name:'Yosh',   color:'#F4C430', picks:['Scottie Scheffler','Hideki Matsuyama','Min Woo Lee','Chris Gotterup','Justin Thomas','Patrick Cantlay','Jacob Bridgeman','Bubba Watson'] },
+  { name:'Tono',   color:'#C9A84C', picks:['Jon Rahm','Tommy Fleetwood','Robert MacEntyre','Jake Knapp','J.J. Spaun','Daniel Berger','Harris English','Ryan Gerard'] },
+  { name:'Meesh',  color:'#4A7C59', picks:['Rory McIlroy','Justin Rose','Si Woo Kim','Ben Griffin','Max Homa','Tyrrell Hatton','Carlos Ortiz','Tom McKibbin'] },
+  { name:'Muhx',   color:'#e10600', picks:['Ludvig Åberg','Cameron Young','Viktor Hovland','Jason Day','Brooks Koepka','Adam Scott','Sam Burns','Keegan Bradley'] },
+  { name:'Yamonz', color:'#89B87F', picks:['Xander Schauffele','Matt Fitzpatrick','Jordan Spieth','Akshay Bhatia','Cameron Smith','Shane Lowry','Russell Henley','Nicolai Højgaard'] },
+];
+
+// Name normalization for matching API names to pick names
+function normName(s) {
+  return (s || '').toLowerCase()
+    .replace(/å/g,'a').replace(/ø/g,'o').replace(/é/g,'e')
+    .replace(/ó/g,'o').replace(/ñ/g,'n').replace(/ü/g,'u')
+    .replace(/[^a-z\s]/g,'').replace(/\s+/g,' ').trim();
+}
+
+const NORM_PICKS = {};
+TEAMS.forEach(t => t.picks.forEach(p => { NORM_PICKS[normName(p)] = { team: t, pick: p }; }));
+
+function findTeam(playerName) {
+  return NORM_PICKS[normName(playerName)]?.team || null;
+}
+
+// ── Score helpers ─────────────────────────────────────────────────────────────
+function parseScore(s) {
+  if (!s || s === 'E' || s === '–' || s === '-') return 0;
+  const n = parseInt(s);
+  return isNaN(n) ? 999 : n;
+}
+function fmtScore(s) {
+  if (!s || s === 'E' || s === '–') return 'E';
+  const n = parseInt(s);
+  if (isNaN(n) || n === 0) return 'E';
+  return n > 0 ? `+${n}` : `${n}`;
+}
+function scoreColor(s) {
+  const n = parseScore(s);
+  if (n < 0) return 'var(--up)';
+  if (n > 0) return 'var(--dn)';
+  return 'var(--muted)';
+}
+function roundClass(s) {
+  if (!s || s === '–') return '';
+  if (s.startsWith('-')) return 'under';
+  if (s.startsWith('+') || (parseInt(s) > 0)) return 'over';
+  return 'even';
+}
+
+// ── Tee time formatting ───────────────────────────────────────────────────────
+function fmtTeeTime(iso) {
+  if (!iso) return null;
+  try {
+    const d = new Date(iso);
+    return d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', timeZone:'America/New_York' }) + ' ET';
+  } catch { return null; }
+}
+
+// ── Headshots ─────────────────────────────────────────────────────────────────
+const HEADSHOT_CDN = 'https://a.espncdn.com/i/headshots/golf/players/full/';
+const FALLBACKS = { odd:'462', even:'9478' };
+function headshotFallback(id) { return HEADSHOTS_CDN + (parseInt(id) % 2 !== 0 ? FALLBACKS.odd : FALLBACKS.even) + '.png'; }
+function headshotImg(id, size=28) {
+  if (!id) return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:var(--surface2);flex-shrink:0"></div>`;
+  const src = `${HEADSHOT_CDN}${id}.png`;
+  const fb  = HEADSHOT_CDN + (parseInt(id)%2!==0 ? '462' : '9478') + '.png';
+  return `<img src="${src}" width="${size}" height="${size}" style="border-radius:50%;object-fit:cover;flex-shrink:0;background:var(--surface2)" onerror="if(this.src!=='${fb}'){this.onerror=null;this.src='${fb}';}">`;
+}
+
+// ── Main data load ────────────────────────────────────────────────────────────
+let lbData = [];
+
+async function loadData() {
+  try {
+    const d = await fetch('/api/leaderboard').then(r => r.json());
+    if (d.error) throw new Error(d.error);
+
+    lbData = d.players || [];
+    document.getElementById('tourn-name').textContent   = d.tournament || 'Masters Tournament';
+    document.getElementById('tourn-status').textContent = d.status     || '';
+    document.getElementById('tourn-right').textContent  = `${lbData.length} players`;
+    document.getElementById('upd-time').textContent     = 'Updated ' +
+      new Date().toLocaleTimeString('en',{hour:'numeric',minute:'2-digit'});
+
+    renderField();
+    renderTeams();
+  } catch(e) {
+    document.getElementById('field-list').innerHTML =
+      `<div class="loading-msg" style="color:var(--dn)">Error: ${e.message}</div>`;
+  }
+}
+
+// ── Full field ────────────────────────────────────────────────────────────────
+function renderField() {
+  // Sort: not-started last (score 999), then by score
+  const sorted = [...lbData].sort((a, b) => {
+    const sa = parseScore(a.totalScore), sb = parseScore(b.totalScore);
+    if (sa !== sb) return sa - sb;
+    return (a.pos || 99) - (b.pos || 99);
+  });
+
+  document.getElementById('field-list').innerHTML = sorted.map((p, i) => {
+    const team    = findTeam(p.name);
+    const notStarted = !p.rounds || p.rounds.length === 0 || (p.rounds.every(r => !r.done && r.holes.length === 0));
+    const isCut   = (p.thru === 'CUT' || String(p.pos).toUpperCase().includes('CUT'));
+    const total   = p.totalScore || 'E';
+    const totalN  = parseScore(total);
+    const totalCol = totalN < 0 ? 'var(--up)' : totalN > 0 ? 'var(--dn)' : 'var(--muted)';
+
+    const rd = [1,2,3,4].map(n => {
+      const r = (p.rounds||[]).find(r=>r.n===n);
+      return r?.disp || '–';
+    });
+
+    const thruCell = notStarted
+      ? `<span class="f-teetime">${p.teeTime ? fmtTeeTime(p.teeTime) : 'TBD'}</span>`
+      : `<span class="f-thru">${p.thru || '–'}</span>`;
+
+    const tag = team
+      ? `<span class="drafter-tag" style="background:${team.color}">${team.name}</span>`
+      : '';
+
+    const rowCls = isCut ? 'field-row cut' : notStarted ? 'field-row not-started' : 'field-row';
+
+    return `<div class="${rowCls}">
+      <span class="f-pos">${isCut ? 'CUT' : p.pos || '–'}</span>
+      <div class="f-player">
+        ${headshotImg(p.id, 26)}
+        <span class="f-name">${p.name}</span>
+        ${tag}
+      </div>
+      <span class="f-total" style="color:${totalCol}">${fmtScore(total)}</span>
+      ${thruCell}
+      ${rd.map(s => `<span class="f-round ${roundClass(s)}">${s}</span>`).join('')}
+      <span style="font-size:11px;color:var(--muted);text-align:right;font-family:'SF Mono',monospace">${p.pos || '–'}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Team results ──────────────────────────────────────────────────────────────
+function renderTeams() {
+  // Build team data and sort by best golfer's tournament position
+  const teamData = TEAMS.map(team => {
+    const players = team.picks.map(name => ({
+      name,
+      lb: lbData.find(p => normName(p.name) === normName(name)) || null,
+    })).sort((a,b) => {
+      const aCut = a.lb && String(a.lb.pos).toUpperCase().includes('CUT');
+      const bCut = b.lb && String(b.lb.pos).toUpperCase().includes('CUT');
+      const aNotStarted = !a.lb || !a.lb.rounds || a.lb.rounds.length === 0 || a.lb.rounds.every(r => !r.done && r.holes.length === 0);
+      const bNotStarted = !b.lb || !b.lb.rounds || b.lb.rounds.length === 0 || b.lb.rounds.every(r => !r.done && r.holes.length === 0);
+      if (aCut !== bCut) return aCut ? 1 : -1;
+      if (aNotStarted !== bNotStarted) return aNotStarted ? 1 : -1;
+      return parseScore(a.lb?.totalScore) - parseScore(b.lb?.totalScore);
+    });
+
+    // Best golfer = first active (non-cut, started) player after sorting
+    const best = players.find(p => {
+      if (!p.lb) return false;
+      const isCut = String(p.lb.pos).toUpperCase().includes('CUT');
+      const notStarted = !p.lb.rounds || p.lb.rounds.length === 0 || p.lb.rounds.every(r => !r.done && r.holes.length === 0);
+      return !isCut && !notStarted;
+    }) || players[0];
+
+    const bestPos  = best?.lb?.pos ?? 999;
+    const bestScore = best?.lb?.totalScore ?? null;
+    return { team, players, best, bestPos, bestScore };
+  }).sort((a, b) => parseScore(a.bestScore) - parseScore(b.bestScore));
+
+  document.getElementById('teams-grid').innerHTML = teamData.map((td, teamRank) => {
+    const { team, players, best, bestScore } = td;
+    const totStr = fmtScore(bestScore);
+    const totCol = scoreColor(bestScore);
+
+    let shownCutDivider = false;
+
+    const rows = players.map(p => {
+      const lb = p.lb;
+      if (!lb) {
+        return `<div class="team-row not-started">
+          <span class="tr-name" style="color:var(--muted)">${p.name}</span>
+          <span class="tr-rd">–</span><span class="tr-rd">–</span><span class="tr-rd">–</span><span class="tr-rd">–</span>
+          <span class="tr-total" style="color:var(--muted)">–</span>
+          <span class="tr-thru">Not in field</span>
+        </div>`;
+      }
+
+      const notStarted = !lb.rounds || lb.rounds.length === 0 || lb.rounds.every(r => !r.done && r.holes.length === 0);
+      const isCut = String(lb.pos).toUpperCase().includes('CUT');
+      const total = lb.totalScore || 'E';
+      const totalN = parseScore(total);
+      const totalCol = totalN < 0 ? 'var(--up)' : totalN > 0 ? 'var(--dn)' : 'var(--muted)';
+      const rd = [1,2,3,4].map(n => { const r = (lb.rounds||[]).find(r=>r.n===n); return r?.disp||'–'; });
+
+      let divider = '';
+      if (isCut && !shownCutDivider) {
+        shownCutDivider = true;
+        divider = `<div class="cut-divider">— Cut —</div>`;
+      }
+
+      const thruCell = notStarted
+        ? `<span class="tr-teetime">${lb.teeTime ? fmtTeeTime(lb.teeTime) : 'TBD'}</span>`
+        : `<span class="tr-thru">${lb.thru || '–'}</span>`;
+
+      const rowCls = isCut ? 'team-row cut' : notStarted ? 'team-row not-started' : 'team-row';
+
+      return `${divider}<div class="${rowCls}">
+        <span class="tr-name">${lb.name}</span>
+        ${rd.map(s => `<span class="tr-rd ${roundClass(s)}">${s}</span>`).join('')}
+        <span class="tr-total" style="color:${totalCol}">${fmtScore(total)}</span>
+        ${thruCell}
+      </div>`;
+    }).join('');
+
+    const rankLabel = teamRank === 0 ? '🥇' : teamRank === 1 ? '🥈' : teamRank === 2 ? '🥉' : `${teamRank+1}`;
+    const bestName  = best?.lb?.name || best?.name || '—';
+    const bestPos   = best?.lb?.pos ?? '—';
+
+    return `<div class="team-card" style="border-left-color:${team.color}">
+      <div class="team-hdr" style="background:${team.color}18">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:16px">${rankLabel}</span>
+            <span class="team-hdr-name" style="color:${team.color}">${team.name}</span>
+          </div>
+          <div style="font-size:10px;color:var(--muted);margin-top:3px">Best: ${bestName} · T${bestPos}</div>
+        </div>
+        <span class="team-hdr-total" style="color:${totCol}">${totStr}</span>
+      </div>
+      <div class="team-sub-hdr">
+        <span>Player</span>
+        <span style="text-align:center">R1</span><span style="text-align:center">R2</span>
+        <span style="text-align:center">R3</span><span style="text-align:center">R4</span>
+        <span style="text-align:right">Total</span>
+        <span style="text-align:right">Thru</span>
+      </div>
+      ${rows}
+    </div>`;
+  }).join('');
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+document.getElementById('btn-refresh').addEventListener('click', loadData);
+loadData();
+setInterval(loadData, 60_000);
+</script>
+</body>
+</html>
